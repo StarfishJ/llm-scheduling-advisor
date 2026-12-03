@@ -25,18 +25,34 @@ def _up(service):
     except requests.RequestException: return False
 
 
-@st.cache_resource(show_spinner="Starting the prediction and scheduling services (about half a minute, only the first time)...")
+@st.cache_resource
+def _procs():   # the backend processes this front end started, shared by all sessions
+    return {}
+
+
 def ensure_backends():
-    import subprocess, sys, time
-    started = {}
+    """Start each backend that is not answering (once; again if it stopped), wait for it, and if it cannot start, show the end of its
+    log on the page, so the cause is visible without the platform's logs."""
+    import subprocess, sys, time, tempfile
+    procs = _procs()
     for svc, port in LOCAL.items():
         if f"{svc.upper()}_URL" in os.environ or _up(svc): continue
-        env = dict(os.environ, HOST="127.0.0.1", PORT=str(port))   # each service its own port, whatever PORT the platform set
-        started[svc] = subprocess.Popen([sys.executable, str(ROOT / "app" / svc / "server.py")], cwd=str(ROOT), env=env)
-        for _ in range(120):   # wait until it answers (loading the model takes a while)
-            if _up(svc) or started[svc].poll() is not None: break
-            time.sleep(1)
-    return started
+        log_path = os.path.join(tempfile.gettempdir(), f"llm_{svc}.log")
+        p = procs.get(svc)
+        if p is None or p.poll() is not None:   # not started yet, or it stopped: (re)start it
+            env = dict(os.environ, HOST="127.0.0.1", PORT=str(port))   # each service its own port, whatever PORT the platform set
+            procs[svc] = p = subprocess.Popen([sys.executable, str(ROOT / "app" / svc / "server.py")], cwd=str(ROOT), env=env,
+                                              stdout=open(log_path, "w"), stderr=subprocess.STDOUT)
+        with st.spinner(f"Starting the {svc} service (the first time takes a minute or two on a small server)..."):
+            for _ in range(300):   # up to 5 minutes: loading the model is slow on a small cloud CPU
+                if _up(svc) or p.poll() is not None: break
+                time.sleep(1)
+        if not _up(svc):
+            try: tail = "".join(open(log_path).readlines()[-25:])
+            except OSError: tail = "(no log)"
+            why = f"it stopped (exit code {p.poll()})" if p.poll() is not None else "it did not answer within 5 minutes"
+            st.error(f"The {svc} service could not start: {why}. End of its log:\n\n```\n{tail}\n```")
+            st.stop()
 
 
 def _call(service, method, path, timeout=300, **kw):
