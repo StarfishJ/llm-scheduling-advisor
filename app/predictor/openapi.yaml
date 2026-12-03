@@ -1,0 +1,247 @@
+openapi: 3.0.3
+info:
+  title: Length Predictor Service
+  version: "2.0"
+  description: >
+    Predicts how many tokens an LLM will generate for a prompt, using only what a server knows before generation
+    (prompt text, which LLM, prompt length). Final model: LightGBM on TF-IDF features, trained on 23,880 text requests from
+    the ML.ENERGY Benchmark v3. Also provides the replay set (real requests with out-of-fold length estimates) that the
+    scheduler service simulates, and the tables behind the Explore page. Owner: Yuchen Huang.
+servers:
+  - url: /api
+tags:
+  - {name: Service, description: Status and the list of LLMs}
+  - {name: Prediction, description: Predict a typed prompt}
+  - {name: Live check, description: "Send a prompt to a real LLM (local Ollama, OpenAI, Claude, or an OpenAI-compatible API) and compare its real answer length with the prediction"}
+  - {name: Replay, description: "Real requests with out-of-fold length estimates (used by the scheduler service)"}
+  - {name: Explore, description: Tables for the Explore page}
+paths:
+  /health:
+    get:
+      tags: [Service]
+      operationId: api.health
+      summary: Checks the health of the service
+      description: Loads the length model and predicts one prompt
+      responses:
+        "200": {description: Service is healthy}
+        "500": {description: Service is unhealthy}
+  /models:
+    get:
+      tags: [Service]
+      operationId: api.list_models
+      summary: LLMs the model can predict for (with the request types each has in the data), and the default selection
+      responses:
+        "200":
+          description: Model list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  models:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: string}
+                        name: {type: string}
+                        tasks: {type: array, items: {type: string}}
+                        typed: {type: boolean, description: "has its tokenizer, so /predict can count a typed prompt's tokens (otherwise /predict rejects it)"}
+                  default_models: {type: array, items: {type: string}}
+  /predict:
+    post:
+      tags: [Prediction]
+      operationId: api.predict
+      summary: Predicted answer length of one prompt on several LLMs (with an 80% range), plus the most similar real prompts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, models]
+              properties:
+                text: {type: string, minLength: 1, example: "Translate 'good morning' into French."}
+                models:
+                  type: array
+                  minItems: 1
+                  maxItems: 6
+                  items: {type: string}
+                  example: ["Qwen/Qwen3-32B", "meta-llama/Llama-3.1-8B-Instruct"]
+                task:
+                  type: string
+                  enum: [lm-arena-chat, gpqa, sourcegraph-fim]
+                  description: "request type (chat = thinking off, gpqa = reasoning with thinking on, code completion). Does not change the prediction; picks the range, percentile and time/energy factor measured on that type"
+      responses:
+        "200":
+          description: One row per LLM (shortest prediction first) and up to 5 similar prompts
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Prediction"}
+        "400": {description: Invalid input or unknown model}
+  /live-models:
+    get:
+      tags: [Live check]
+      operationId: api.live_models
+      summary: "Providers that can run a prompt now (local Ollama, OpenAI, Anthropic, OpenAI-compatible) and their models"
+      description: >
+        A provider is ready when it is set up where this service runs (Ollama running; OPENAI_API_KEY; ANTHROPIC_API_KEY;
+        OPENAI_COMPAT_BASE_URL). Each model has data_model = the LLM in our data it is (null for GPT / Claude and other LLMs
+        we have no data for) and the request types that LLM has data for.
+      responses:
+        "200":
+          description: "{providers: [{id, name, ready, setup, error, models: [{id, data_model, tasks}]}]}"
+          content:
+            application/json:
+              schema: {type: object}
+  /run-live:
+    post:
+      tags: [Live check]
+      operationId: api.run_live
+      summary: Predict the answer length, then generate the real answer on the chosen LLM and count its tokens
+      description: >
+        The prediction is made first, from the prompt only. Answer cap 4096 tokens (32768 for reasoning), as in the ML.ENERGY runs.
+        Ollama uses each LLM's default sampling and Qwen3 thinks only on reasoning requests (as in the validation, 验证.md §9.16);
+        API providers use their own defaults. Only LLMs in our data are compared; for others comparable = false and why_not says so.
+        Real tokens are the provider's count of generated tokens, thinking included.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, provider, model]
+              properties:
+                text: {type: string, minLength: 1, example: "Explain how vaccines work."}
+                provider: {type: string, enum: [ollama, google, openai, anthropic, compat], example: ollama}
+                model: {type: string, example: "llama3.1:8b"}
+                task: {type: string, enum: [lm-arena-chat, gpqa, sourcegraph-fim], default: lm-arena-chat}
+                seed: {type: integer, description: "optional sampling seed (Ollama only); with several runs, run i uses seed + i"}
+                runs: {type: integer, enum: [1, 3], default: 1, description: "how many times the LLM answers; with 3, the median length is compared with the prediction (answers are sampled, so lengths vary from run to run)"}
+      responses:
+        "200":
+          description: "real (tokens generated; with several runs the median), run_lengths (each run), runs, comparable, why_not, and if comparable: pred, lo, hi, ratio = real / pred, within2x, in_range; also capped (any run), seconds (all runs), answer and thinking (of the median run)"
+          content:
+            application/json:
+              schema: {type: object}
+        "400": {description: "Invalid input, unknown provider, or provider not set up"}
+        "503": {description: "The provider failed (not running, bad key, unknown model, ...)"}
+  /replay:
+    get:
+      tags: [Replay]
+      operationId: api.replay
+      summary: All real requests of one LLM with their true length and out-of-fold length estimates
+      description: >
+        pred_ml = our final model, predicted by a model that never saw the prompt (5-fold split by prompt);
+        pred_lookup = mean length for this LLM and request type (assumes the type is known);
+        pred_mean = mean length of all training requests.
+      parameters:
+        - name: model
+          in: query
+          required: true
+          schema: {type: string, example: Qwen/Qwen3-32B}
+      responses:
+        "200":
+          description: Columns as lists (task, output_len, input_len, pred_ml, pred_lookup, pred_mean)
+          content:
+            application/json:
+              schema: {type: object}
+        "404": {description: Unknown model}
+  /lengths:
+    get:
+      tags: [Explore]
+      operationId: api.lengths
+      summary: Answer-length quantiles (10/25/50/75/90%) of every LLM, per request type
+      responses:
+        "200":
+          description: "{task: {rows: [...], spread: mean p90/p10}}"
+          content:
+            application/json:
+              schema: {type: object}
+  /speed:
+    get:
+      tags: [Prediction]
+      operationId: api.speed
+      summary: "How long one prediction takes (median and 99th percentile over 300 real prompts, one LLM, CPU only)"
+      responses:
+        "200":
+          description: n, median_ms, p99_ms, max_ms, note
+          content:
+            application/json:
+              schema: {type: object}
+  /accuracy:
+    get:
+      tags: [Explore]
+      operationId: api.accuracy
+      summary: Final accuracy of every model and baseline (10 nested repeated holdouts), overall and per request type
+      responses:
+        "200":
+          description: overall, by_task, splits, chosen model and its settings
+          content:
+            application/json:
+              schema: {type: object}
+  /long-requests:
+    get:
+      tags: [Explore]
+      operationId: api.long_requests
+      summary: How well the model spots long requests, and what a FN:FP cost ratio does to the threshold
+      description: >
+        Long = among the longest top% of answers for its LLM. Scores are out-of-fold. For a cost ratio, the cheapest
+        threshold is chosen on the other folds and applied to each fold, so it never sees the requests it judges.
+      parameters:
+        - name: top
+          in: query
+          schema: {type: integer, enum: [10, 25, 50], default: 25}
+        - name: ratio
+          in: query
+          description: how much worse a missed long request is than a false alarm
+          schema: {type: number, minimum: 0.5, maximum: 20, default: 5}
+        - name: method
+          in: query
+          description: "regression = predicted length vs. the LLM's cutoff (the model the app uses); classifier = a LightGBM trained directly on long/short (build_long.py)"
+          schema: {type: string, enum: [regression, classifier], default: regression}
+      responses:
+        "200":
+          description: AUC (of both methods), ROC points, confusion at the plain cutoff and at the cost-based threshold, baseline cost, ratio sweep
+          content:
+            application/json:
+              schema: {type: object}
+components:
+  schemas:
+    Prediction:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              model: {type: string}
+              name: {type: string}
+              pred: {type: number, description: "median answer length (tokens): half of real answers are shorter"}
+              expected: {type: number, description: "average tokens for time / energy budgets (median x per-LLM factor, so totals over many requests match)"}
+              lo: {type: number, description: 10th percentile of the 80% range}
+              hi: {type: number, description: 90th percentile of the 80% range}
+              input_tokens: {type: number, description: "prompt length counted with this LLM's own tokenizer (as in the training data)"}
+              pct: {type: number, description: share of this LLM's real answers shorter than the prediction}
+              arena: {type: array, items: {type: integer}, description: "if the prompt is one of the LMArena prompts the model never saw: the lengths of this LLM's recorded answers there (tokens), else empty"}
+              by_type: {type: boolean, description: "range, percentile and expected length use this LLM's data for the given request type"}
+              covered: {type: boolean, description: "this LLM has data for the given request type and the prompt looks like that type's training prompts (see looks_like); if false, no training data covers this combination, so the app shows no prediction"}
+              seen: {type: array, items: {type: string}, description: "request types this LLM has data for; for other types the prediction is not reliable (within 2x only 8-14% in a held-out test), so the app does not show it"}
+        similar:
+          type: array
+          items:
+            type: object
+            properties:
+              text: {type: string}
+              sim: {type: number}
+              lengths: {type: object, additionalProperties: {type: number, nullable: true}}
+        similar_models: {type: array, items: {type: string}}
+        predict_ms: {type: number, description: "time to compute the predictions (ms), not counting the similar-prompt search"}
+        looks_like:
+          type: object
+          nullable: true
+          description: "which request type's training prompts this prompt looks like, from its text alone (a classifier built by build_type.py); null if the classifier is not built"
+          properties:
+            type: {type: string, enum: [lm-arena-chat, gpqa, sourcegraph-fim]}
+            p: {type: object, additionalProperties: {type: number}, description: probability of each request type}

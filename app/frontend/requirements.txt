@@ -1,0 +1,5 @@
+streamlit>=1.46
+altair>=5
+pandas
+numpy
+requests

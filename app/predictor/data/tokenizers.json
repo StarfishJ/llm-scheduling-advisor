@@ -1,0 +1,272 @@
+{
+ "Qwen/Qwen3-14B": {
+  "file": "aeb13307a71acd8f.json",
+  "source": "Qwen/Qwen3-14B",
+  "offset": 0,
+  "n_checked": 893,
+  "exact": 0.9820828667413214,
+  "within2": 0.9820828667413214,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.2784140456950177
+ },
+ "Qwen/Qwen3-235B-A22B-Instruct-2507": {
+  "file": "aeb13307a71acd8f.json",
+  "source": "Qwen/Qwen3-235B-A22B-Instruct-2507",
+  "offset": 0,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.28333333333333344
+ },
+ "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8": {
+  "file": "aeb13307a71acd8f.json",
+  "source": "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
+  "offset": 0,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.28333333333333344
+ },
+ "Qwen/Qwen3-235B-A22B-Thinking-2507": {
+  "file": "19564a48c4f71a2a.json",
+  "source": "Qwen/Qwen3-235B-A22B-Thinking-2507",
+  "offset": 0,
+  "n_checked": 198,
+  "exact": 1.0,
+  "within2": 1.0,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.20741013547497644
+ },
+ "Qwen/Qwen3-235B-A22B-Thinking-2507-FP8": {
+  "file": "aeb13307a71acd8f.json",
+  "source": "Qwen/Qwen3-235B-A22B-Thinking-2507-FP8",
+  "offset": 0,
+  "n_checked": 198,
+  "exact": 1.0,
+  "within2": 1.0,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.20741013547497644
+ },
+ "Qwen/Qwen3-30B-A3B-Instruct-2507": {
+  "file": "aeb13307a71acd8f.json",
+  "source": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "offset": 0,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.28333333333333344
+ },
+ "Qwen/Qwen3-30B-A3B-Thinking-2507": {
+  "file": "19564a48c4f71a2a.json",
+  "source": "Qwen/Qwen3-30B-A3B-Thinking-2507",
+  "offset": 0,
+  "n_checked": 198,
+  "exact": 1.0,
+  "within2": 1.0,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.20741013547497644
+ },
+ "Qwen/Qwen3-32B": {
+  "file": "aeb13307a71acd8f.json",
+  "source": "Qwen/Qwen3-32B",
+  "offset": 0,
+  "n_checked": 893,
+  "exact": 0.9820828667413214,
+  "within2": 0.9820828667413214,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.2784140456950177
+ },
+ "Qwen/Qwen3-8B": {
+  "file": "aeb13307a71acd8f.json",
+  "source": "Qwen/Qwen3-8B",
+  "offset": 0,
+  "n_checked": 893,
+  "exact": 0.9820828667413214,
+  "within2": 0.9820828667413214,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.2784140456950177
+ },
+ "Qwen/Qwen3-Coder-30B-A3B-Instruct": {
+  "file": "19564a48c4f71a2a.json",
+  "source": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+  "offset": 0,
+  "n_checked": 1024,
+  "exact": 1.0,
+  "within2": 1.0,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.08666107652771238
+ },
+ "Qwen/Qwen3-Coder-480B-A35B-Instruct": {
+  "file": "19564a48c4f71a2a.json",
+  "source": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+  "offset": 0,
+  "n_checked": 1024,
+  "exact": 1.0,
+  "within2": 1.0,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.08666107652771238
+ },
+ "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8": {
+  "file": "aeb13307a71acd8f.json",
+  "source": "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8",
+  "offset": 0,
+  "n_checked": 1024,
+  "exact": 1.0,
+  "within2": 1.0,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.08666107652771238
+ },
+ "deepseek-ai/DeepSeek-R1-0528": {
+  "file": "ecb6f9fc36989434.json",
+  "source": "deepseek-ai/DeepSeek-R1-0528",
+  "offset": 1,
+  "n_checked": 198,
+  "exact": 1.0,
+  "within2": 1.0,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.18110926009924622
+ },
+ "deepseek-ai/DeepSeek-V3.1": {
+  "file": "32b34a41212e92f6.json",
+  "source": "deepseek-ai/DeepSeek-V3.1",
+  "offset": 1,
+  "n_checked": 893,
+  "exact": 0.9820828667413214,
+  "within2": 0.9820828667413214,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.2616033755274263
+ },
+ "google/gemma-3-12b-it": {
+  "file": "4667f2089529e8e7.json",
+  "source": "unsloth/gemma-3-12b-it",
+  "offset": 1,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.23545589168605874
+ },
+ "google/gemma-3-27b-it": {
+  "file": "4667f2089529e8e7.json",
+  "source": "unsloth/gemma-3-27b-it",
+  "offset": 1,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.23545589168605874
+ },
+ "meta-llama/Llama-3.1-405B-Instruct": {
+  "file": "79e3e522635f3171.json",
+  "source": "unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit",
+  "offset": 1,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.26321847114466124
+ },
+ "meta-llama/Llama-3.1-405B-Instruct-FP8": {
+  "file": "79e3e522635f3171.json",
+  "source": "unsloth/Meta-Llama-3.1-405B-Instruct-bnb-4bit",
+  "offset": 1,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.26321847114466124
+ },
+ "meta-llama/Llama-3.1-70B-Instruct": {
+  "file": "79e3e522635f3171.json",
+  "source": "unsloth/Meta-Llama-3.1-70B-Instruct",
+  "offset": 1,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.26321847114466124
+ },
+ "meta-llama/Llama-3.1-8B-Instruct": {
+  "file": "6b9e4e7fb171f92f.json",
+  "source": "unsloth/Llama-3.1-8B-Instruct",
+  "offset": 1,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.26321847114466124
+ },
+ "meta-llama/Llama-3.3-70B-Instruct": {
+  "file": "6b9e4e7fb171f92f.json",
+  "source": "unsloth/Llama-3.3-70B-Instruct",
+  "offset": 1,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.26321847114466124
+ },
+ "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8": {
+  "file": "172c9eb4beafc726.json",
+  "source": "unsloth/Llama-4-Maverick-17B-128E-Instruct",
+  "offset": 1,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.2126358695652173
+ },
+ "meta-llama/Llama-4-Scout-17B-16E-Instruct": {
+  "file": "172c9eb4beafc726.json",
+  "source": "unsloth/Llama-4-Scout-17B-16E-Instruct",
+  "offset": 1,
+  "n_checked": 695,
+  "exact": 0.9769784172661871,
+  "within2": 0.9769784172661871,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.2126358695652173
+ },
+ "nvidia/NVIDIA-Nemotron-Nano-12B-v2": {
+  "file": "3277c00fe5fb3963.json",
+  "source": "nvidia/NVIDIA-Nemotron-Nano-12B-v2",
+  "offset": 1,
+  "n_checked": 893,
+  "exact": 0.9820828667413214,
+  "within2": 0.9820828667413214,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.24005305039787794
+ },
+ "nvidia/NVIDIA-Nemotron-Nano-9B-v2": {
+  "file": "3277c00fe5fb3963.json",
+  "source": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+  "offset": 1,
+  "n_checked": 893,
+  "exact": 0.9820828667413214,
+  "within2": 0.9820828667413214,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.24005305039787794
+ },
+ "openai/gpt-oss-120b": {
+  "file": "0614fe83cadab421.json",
+  "source": "openai/gpt-oss-120b",
+  "offset": 0,
+  "n_checked": 198,
+  "exact": 1.0,
+  "within2": 1.0,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.20653901291817056
+ },
+ "openai/gpt-oss-20b": {
+  "file": "0614fe83cadab421.json",
+  "source": "openai/gpt-oss-20b",
+  "offset": 0,
+  "n_checked": 198,
+  "exact": 1.0,
+  "within2": 1.0,
+  "median_rel_err": 0.0,
+  "ratio_median_rel_err": 0.20653901291817056
+ }
+}

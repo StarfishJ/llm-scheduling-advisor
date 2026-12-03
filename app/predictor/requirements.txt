@@ -1,0 +1,9 @@
+connexion[flask,swagger-ui,uvicorn]>=3.1
+pandas
+numpy
+pyarrow
+scikit-learn
+lightgbm
+joblib
+tokenizers
+requests   # live.py (Ollama); also comes with connexion

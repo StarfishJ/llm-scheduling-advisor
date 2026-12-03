@@ -1,0 +1,18 @@
+# Allowlist: only what the app needs to run (locally or on Streamlit Community Cloud) is in this repository.
+# Raw data (data/, ~7.7 GB, from the gated ML.ENERGY dataset), the training and experiment code, notes and course material stay local.
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/.streamlit/
+!/app/
+
+# never commit keys
+app/.env
+.env
+.streamlit/secrets.toml
+
+# build logs, caches, OS files
+app/**/*.log
+**/__pycache__/
+.DS_Store

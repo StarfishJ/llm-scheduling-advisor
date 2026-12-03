@@ -1,0 +1,241 @@
+openapi: 3.0.3
+info:
+  title: Scheduling Simulator Service
+  version: "2.0"
+  description: >
+    Replays real ML.ENERGY Benchmark v3 requests on a simulated LLM server under first-come-first-served (FCFS) and rules that
+    order requests by predicted answer length (shortest first, aging, wait caps), and recommends one within a fairness limit.
+    The requests and their length estimates come from the predictor service (GET /replay there). Also serves measured per-token
+    time and energy of every server setup, and the scheduling tables behind the Explore page. Owner: Wenxuan Yang.
+servers:
+  - url: /api
+tags:
+  - {name: Service, description: Status}
+  - {name: Servers, description: Measured server setups (per-token time and energy)}
+  - {name: Simulation, description: Simulate a server and recommend a scheduling rule}
+  - {name: Explore, description: Precomputed scheduling experiments for the Explore page}
+paths:
+  /health:
+    get:
+      tags: [Service]
+      operationId: api.health
+      summary: Checks the health of the service
+      description: Runs one small simulation (which also checks that the predictor service answers)
+      responses:
+        "200": {description: Service is healthy}
+        "500": {description: Service is unhealthy}
+        "503": {description: Service is up but the predictor service cannot be reached}
+  /models:
+    get:
+      tags: [Servers]
+      operationId: api.list_models
+      summary: LLMs with measured server setups
+      responses:
+        "200":
+          description: Model list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  models:
+                    type: array
+                    items: {type: object, properties: {id: {type: string}, name: {type: string}}}
+  /setup:
+    get:
+      tags: [Servers]
+      operationId: api.model_setup
+      summary: GPU setups measured for one LLM (with per-token time and energy), and which request types it has in the data
+      parameters:
+        - name: model
+          in: query
+          required: true
+          schema: {type: string, example: Qwen/Qwen3-32B}
+      responses:
+        "200":
+          description: Setups and request types
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  gpus: {type: array, items: {$ref: "#/components/schemas/GpuSetup"}}
+                  default: {type: integer, description: index of the default setup (16 requests at once if available)}
+                  tasks: {type: array, items: {type: string}}
+        "404": {description: Unknown model}
+        "503": {description: The predictor service cannot be reached}
+  /capacity:
+    post:
+      tags: [Simulation]
+      operationId: api.capacity
+      summary: "Requests per minute a setup can finish at most for a traffic mix (the 100% of the load setting)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, gpu, n_gpus, slots, mix]
+              properties:
+                model: {type: string}
+                gpu: {type: string}
+                n_gpus: {type: integer}
+                slots: {type: integer}
+                mix: {type: array, items: {type: object, properties: {task: {type: string}, share: {type: number}}}}
+      responses:
+        "200":
+          description: per_min, mean_work_tokens, step_ms
+          content:
+            application/json:
+              schema: {type: object}
+        "400":
+          description: unknown model or no traffic share
+  /estimate:
+    post:
+      tags: [Servers]
+      operationId: api.estimate
+      summary: "Generation time and energy of answers of given lengths: the 20 measured requests of closest answer length on the LLM's default setup"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 30
+                  items:
+                    type: object
+                    required: [model, tokens]
+                    properties:
+                      model: {type: string}
+                      tokens: {type: number, description: answer length in tokens (the prompt page sends the expected length)}
+      responses:
+        "200":
+          description: "One row per item: seconds, wh, gpu, slots, k, neighbour_lengths (shortest and longest answer among the k)"
+          content:
+            application/json:
+              schema: {type: array, items: {type: object}}
+        "400":
+          description: unknown model or tokens <= 0
+  /hardware:
+    get:
+      tags: [Servers]
+      operationId: api.hardware
+      summary: "Typical setup of every LLM (16 requests at once, or the closest measured) with per-token time and energy for a ~1,000-token answer"
+      responses:
+        "200":
+          description: One row per LLM
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    model: {type: string}
+                    name: {type: string}
+                    gpu: {type: string}
+                    slots: {type: integer}
+                    ms_per_token: {type: number}
+                    j_per_token: {type: number}
+  /simulate:
+    post:
+      tags: [Simulation]
+      operationId: api.simulate
+      summary: Replay real requests under FCFS and every length estimate x scheduling rule, and recommend one
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, gpu, n_gpus, slots, mix]
+              properties:
+                model: {type: string, example: Qwen/Qwen3-32B}
+                gpu: {type: string, example: B200}
+                n_gpus: {type: integer, minimum: 1, example: 1}
+                slots: {type: integer, minimum: 1, description: requests processed at once (max_num_seqs), example: 16}
+                mix:
+                  type: array
+                  minItems: 1
+                  description: share of each request type in the traffic, in percent
+                  items:
+                    type: object
+                    required: [task, share]
+                    properties:
+                      task: {type: string, enum: [lm-arena-chat, gpqa, sourcegraph-fim]}
+                      share: {type: integer, minimum: 0, maximum: 100}
+                  example: [{task: gpqa, share: 30}, {task: lm-arena-chat, share: 70}]
+                arrivals: {type: string, enum: [steady, burst], default: steady}
+                load_pct: {type: integer, minimum: 50, maximum: 99, default: 95, description: "arrival rate in percent of what the server can finish (steady arrivals only)"}
+                batch: {type: integer, minimum: 50, maximum: 10000, default: 1000, description: "how many requests are sent together (all-at-once arrivals only)"}
+                tol: {type: number, minimum: 1.0, maximum: 3.0, default: 1.5, description: "fairness limit: longest wait at most tol x FCFS"}
+      responses:
+        "200":
+          description: Every option's latency and waits, FCFS, and the recommended option
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Advice"}
+        "400": {description: Invalid input}
+        "503": {description: The predictor service cannot be reached}
+  /matrix:
+    get:
+      tags: [Explore]
+      operationId: api.matrix
+      summary: Scheduling matrix - mean latency saved vs FCFS per scenario x length estimate x rule (5 runs each)
+      responses:
+        "200":
+          description: One row per scenario x estimate x rule
+          content:
+            application/json:
+              schema: {type: array, items: {type: object}}
+  /curve:
+    get:
+      tags: [Explore]
+      operationId: api.curve
+      summary: Accuracy vs scheduling - true length + noise of different sizes, plus the real estimates, on one busy scenario
+      responses:
+        "200":
+          description: One row per estimate
+          content:
+            application/json:
+              schema: {type: array, items: {type: object}}
+components:
+  schemas:
+    GpuSetup:
+      type: object
+      properties:
+        gpu: {type: string}
+        n: {type: integer}
+        b: {type: integer}
+        ms_per_token: {type: number}
+        j_per_token: {type: number}
+    Option:
+      type: object
+      properties:
+        predictor: {type: string, enum: [none, pred_ml, pred_lookup, output_len]}
+        rule: {type: string, enum: [FCFS, short-first, aging, cap60, cap120]}
+        mean_lat: {type: number}
+        p90_lat: {type: number}
+        max_wait: {type: number}
+        wait_under_10s: {type: number}
+        faster: {type: number}
+        wait_rel: {type: number}
+        ok: {type: boolean}
+        recommended: {type: boolean}
+    Advice:
+      type: object
+      properties:
+        options: {type: array, items: {$ref: "#/components/schemas/Option"}}
+        fcfs: {$ref: "#/components/schemas/Option"}
+        best: {$ref: "#/components/schemas/Option"}
+        keep: {type: boolean, description: true = keep FCFS (nothing is 2% faster within the fairness limit)}
+        step_ms: {type: number}
+        n: {type: integer}
+        seeds: {type: integer}
+        B: {type: integer}
+        single_task: {type: boolean}

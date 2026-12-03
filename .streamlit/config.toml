@@ -1,0 +1,6 @@
+# Streamlit settings for the front end (read from the project root, where app/run_all.sh starts it)
+[client]
+toolbarMode = "minimal"      # no "Deploy" button or developer menu for users
+
+[theme]
+primaryColor = "#2a78d6"     # the same blue as the charts (default was red)
