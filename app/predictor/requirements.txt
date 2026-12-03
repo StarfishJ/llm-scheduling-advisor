@@ -2,8 +2,8 @@ connexion[flask,swagger-ui,uvicorn]>=3.1
 pandas
 numpy
 pyarrow
-scikit-learn
-lightgbm
+scikit-learn==1.9.1   # the saved models (data/*.joblib) must be loaded with the versions they were built with
+lightgbm==4.7.0
 joblib
 tokenizers
 requests   # live.py (Ollama); also comes with connexion

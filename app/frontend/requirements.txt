@@ -3,3 +3,7 @@ altair>=5
 pandas
 numpy
 requests
+# On Streamlit Community Cloud this front end also starts the two backend services on the same machine (common.ensure_backends),
+# and the platform installs only this file (the one next to the main file), so it includes their packages too.
+-r ../predictor/requirements.txt
+-r ../scheduler/requirements.txt
