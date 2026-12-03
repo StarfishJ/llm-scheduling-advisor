@@ -1,13 +1,22 @@
 # Handlers for scheduler/openapi.yaml (Connexion maps each operationId to a function here). Owner: Wenxuan Yang.
+import functools
 import core
 
 UNAVAILABLE = 503
 
 
+@functools.lru_cache(maxsize=1)
+def _self_check():
+    """One real simulation, run once: it proves the data load and the predictor answers. A success is remembered (later health checks
+    answer at once, even on a slow CPU); a failure raises, so it is not remembered and the next check tries again."""
+    m = core.models()[0]; opts, i = core.gpu_options(m); o = opts[i]
+    core.advise(m, o["gpu"], o["n"], o["b"], ((core.model_tasks(m)[0], 100),), "burst", 1.5)
+    return True
+
+
 def health():
     try:
-        m = core.models()[0]; opts, i = core.gpu_options(m); o = opts[i]
-        core.advise(m, o["gpu"], o["n"], o["b"], ((core.model_tasks(m)[0], 100),), "burst", 1.5)
+        _self_check()
     except core.PredictorUnavailable as e:
         return {"message": f"Scheduler service is up, but {e}"}, UNAVAILABLE
     except Exception as e:

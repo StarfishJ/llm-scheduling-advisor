@@ -120,7 +120,9 @@ def _pool():
     global _POOL
     if _POOL is None:
         from concurrent.futures import ProcessPoolExecutor
-        _POOL = ProcessPoolExecutor(max_workers=min(8, os.cpu_count() or 2))
+        # each worker process holds its own copy of numpy/pandas (~100 MB): on a small server (e.g. Streamlit Community Cloud, ~2 CPUs)
+        # the front end sets SCHED_WORKERS=2, since more workers than CPUs only cost memory
+        _POOL = ProcessPoolExecutor(max_workers=int(os.environ.get("SCHED_WORKERS") or min(8, os.cpu_count() or 2)))
     return _POOL
 
 

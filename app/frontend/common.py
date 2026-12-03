@@ -21,7 +21,7 @@ LOCAL = {"predictor": 8001, "scheduler": 8002}   # start the predictor first: th
 
 
 def _up(service):
-    try: return requests.get(SERVICES[service] + "/health", timeout=2).ok
+    try: return requests.get(SERVICES[service] + "/health", timeout=10).ok   # the first check of each service runs a real check: allow a slow CPU
     except requests.RequestException: return False
 
 
@@ -40,7 +40,9 @@ def ensure_backends():
         log_path = os.path.join(tempfile.gettempdir(), f"llm_{svc}.log")
         p = procs.get(svc)
         if p is None or p.poll() is not None:   # not started yet, or it stopped: (re)start it
-            env = dict(os.environ, HOST="127.0.0.1", PORT=str(port))   # each service its own port, whatever PORT the platform set
+            # each service its own port, whatever PORT the platform set; few simulation workers, since a platform this front end
+            # runs on alone is usually small (each worker holds ~100 MB)
+            env = dict(os.environ, HOST="127.0.0.1", PORT=str(port), SCHED_WORKERS=os.environ.get("SCHED_WORKERS", "2"))
             procs[svc] = p = subprocess.Popen([sys.executable, str(ROOT / "app" / svc / "server.py")], cwd=str(ROOT), env=env,
                                               stdout=open(log_path, "w"), stderr=subprocess.STDOUT)
         with st.spinner(f"Starting the {svc} service (the first time takes a minute or two on a small server)..."):

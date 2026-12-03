@@ -6,7 +6,7 @@
 import time
 from functools import lru_cache
 from pathlib import Path
-import hashlib, json
+import hashlib, json, os
 import numpy as np, pandas as pd, joblib
 from tokenizers import Tokenizer
 from sklearn.metrics import roc_auc_score, roc_curve
@@ -29,16 +29,22 @@ def replay_table():
 
 
 @lru_cache(None)
-def tokenizers():
-    """Each LLM's own tokenizer (data/tokenizers.json, built by build_tokenizers.py) and the start-token offset that makes our
+def tokenizer_info():
+    """Each LLM's own tokenizer file (data/tokenizers.json, built by build_tokenizers.py) and the start-token offset that makes our
     count match ML.ENERGY's recorded input_len. An LLM without one is not offered for typed prompts: no guessing from characters."""
     f = DATA / "tokenizers.json"
     info = json.load(open(f)) if f.exists() else {}
-    files = {v["file"]: Tokenizer.from_file(str(DATA / "tokenizers" / v["file"])) for v in info.values()}
-    return {m: (files[v["file"]], v["offset"]) for m, v in info.items()}
+    return {m: (v["file"], v["offset"]) for m, v in info.items()}
 
 
-def can_predict(m): return m in tokenizers()
+# A tokenizer is loaded the first time one of its LLMs is asked for, and at most 6 stay in memory (a page compares up to 6 LLMs):
+# all 10 at once take about 550 MB, too much next to the other services on a small server such as Streamlit Community Cloud.
+@lru_cache(maxsize=int(os.environ.get("TOKENIZERS_IN_MEMORY", 6)))
+def _tokenizer(file):
+    return Tokenizer.from_file(str(DATA / "tokenizers" / file))
+
+
+def can_predict(m): return m in tokenizer_info()
 
 
 def prompt_key(text):
@@ -58,7 +64,7 @@ def arena():
 
 
 def count_tokens(text, m):
-    tk, off = tokenizers()[m]; return max(1, len(tk.encode(text, add_special_tokens=False).ids) + off)
+    file, off = tokenizer_info()[m]; return max(1, len(_tokenizer(file).encode(text, add_special_tokens=False).ids) + off)
 
 
 def short(m): return m.split("/")[-1]
@@ -141,12 +147,13 @@ def predict(text, llms, task=None):
 @lru_cache(None)
 def speed(n=300):
     """How long one prediction takes, as a server would run it: one incoming request, one LLM, on the CPU this service runs on.
-    Timed on n real prompts from the dataset (random sample, fixed seed), after a warm-up."""
+    Timed on n real prompts from the dataset (random sample, fixed seed) for the default LLMs, after a warm-up of each (so the time
+    does not include loading a tokenizer file, which happens once per LLM)."""
     M = model(); rng = np.random.default_rng(0)
     texts = [M["uniq_text"][i] for i in rng.choice(len(M["uniq_text"]), n, replace=False)]
-    ok = [m for m in M["models"] if can_predict(m)]
+    ok = [m for m in DEFAULT_MODELS if can_predict(m)]
     llms = [ok[i] for i in rng.integers(0, len(ok), n)]
-    predict(texts[0], [llms[0]])
+    for m in ok: predict(texts[0], [m])
     ms = np.array([predict(t, [m])["predict_ms"] for t, m in zip(texts, llms)])
     return dict(n=n, median_ms=float(np.median(ms)), p99_ms=float(np.quantile(ms, 0.99)), max_ms=float(ms.max()),
                 note="one request, one LLM, CPU only; counting tokens + TF-IDF + SVD + LightGBM, not counting the similar-prompt search")
